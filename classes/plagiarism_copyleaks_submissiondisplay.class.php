@@ -64,7 +64,12 @@ class plagiarism_copyleaks_submissiondisplay {
         if (empty($submissionref['cmid']) && !empty($submissionref['area']) && $quizcomponent == "qtype_essay") {
             // Read only the usage context. Loading the whole usage here runs once per
             // answer and uses a lot of memory on attempts with a long step history.
-            $contextid = $DB->get_field('question_usages', 'contextid', ['id' => $submissionref['area']], MUST_EXIST);
+            $contextid = $DB->get_field(
+                'question_usages',
+                'contextid',
+                ['id' => $submissionref['area']],
+                MUST_EXIST
+            );
             $context = context::instance_by_id($contextid, IGNORE_MISSING);
             if ($context && $context->contextlevel == CONTEXT_MODULE) {
                 $submissionref['cmid'] = $context->instanceid;
@@ -155,8 +160,12 @@ class plagiarism_copyleaks_submissiondisplay {
 
                     // Read only userid and attempt number. Building a quiz_attempt loads the
                     // whole usage, once per answer.
-                    $attempt = $DB->get_record('quiz_attempts', ['uniqueid' => $submissionref['area']],
-                        'id, userid, attempt', MUST_EXIST);
+                    $attempt = $DB->get_record(
+                        'quiz_attempts',
+                        ['uniqueid' => $submissionref['area']],
+                        'id, userid, attempt',
+                        MUST_EXIST
+                    );
 
                     $subidentifier = sha1(
                         'quiz_attempt user' . $attempt->userid .
