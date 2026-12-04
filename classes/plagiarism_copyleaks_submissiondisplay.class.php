@@ -62,12 +62,20 @@ class plagiarism_copyleaks_submissiondisplay {
         /* If this is a quiz, retrieve the cmid */
         $quizcomponent = (!empty($submissionref['component'])) ? $submissionref['component'] : "";
         if (empty($submissionref['cmid']) && !empty($submissionref['area']) && $quizcomponent == "qtype_essay") {
-            $quizquestions = question_engine::load_questions_usage_by_activity($submissionref['area']);
-
-            // Try to get cm using the questions owning context.
-            $context = $quizquestions->get_owning_context();
-            if ($context->contextlevel == CONTEXT_MODULE) {
-                $submissionref['cmid'] = $context->instanceid;
+            // Read only the usage context. Loading the whole usage here runs once per
+            // answer and uses a lot of memory on attempts with a long step history.
+            static $usagecmids = [];
+            $usageid = $submissionref['area'];
+            if (!array_key_exists($usageid, $usagecmids)) {
+                $usagecmids[$usageid] = null;
+                $contextid = $DB->get_field('question_usages', 'contextid', ['id' => $usageid]);
+                $context = $contextid ? context::instance_by_id($contextid, IGNORE_MISSING) : false;
+                if ($context && $context->contextlevel == CONTEXT_MODULE) {
+                    $usagecmids[$usageid] = $context->instanceid;
+                }
+            }
+            if ($usagecmids[$usageid] !== null) {
+                $submissionref['cmid'] = $usagecmids[$usageid];
             }
         }
 
@@ -153,21 +161,20 @@ class plagiarism_copyleaks_submissiondisplay {
 
                 if ($submissiontype === 'quiz_answer') {
 
-                    if (class_exists('\\mod_quiz\\quiz_attempt')) {
-                        // Moodle 4.4+/5.x.
-                        $attempt = \mod_quiz\quiz_attempt::create_from_usage_id($submissionref['area']);
-                    } else {
-                        // Older Moodle – versions prior to 4.4.
-                        global $CFG;
-                        require_once($CFG->dirroot . '/mod/quiz/attemptlib.php');
-                        $attempt = quiz_attempt::create_from_usage_id($submissionref['area']);
+                    // Read only userid and attempt number. Building a quiz_attempt loads the
+                    // whole usage, once per answer.
+                    static $usageattempts = [];
+                    if (!array_key_exists($submissionref['area'], $usageattempts)) {
+                        $usageattempts[$submissionref['area']] = $DB->get_record('quiz_attempts',
+                            ['uniqueid' => $submissionref['area']], 'id, userid, attempt', MUST_EXIST);
                     }
+                    $attempt = $usageattempts[$submissionref['area']];
 
                     $subidentifier = sha1(
-                        'quiz_attempt user' . $attempt->get_userid() .
+                        'quiz_attempt user' . $attempt->userid .
                         ' cm' . $coursemodule->id .
                         ' slot' . $submissionref["itemid"] .
-                        ' attempt' . $attempt->get_attempt_number()
+                        ' attempt' . $attempt->attempt
                     );
                     $oldsubidentifier = sha1($submissionref["content"]);
                 } else {
