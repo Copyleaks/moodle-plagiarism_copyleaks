@@ -103,12 +103,12 @@ if (empty($clmoduleenabled) || empty($modulesettings['plagiarism_copyleaks_enabl
     } else {
         $moduledata = $DB->get_record($cm->modname, ['id' => $cm->instance]);
 
-        $owners = [$userid];
+        $owners = [$ownerid];
 
         if ($cm->modname == 'assign' && $moduledata->teamsubmission) {
             require_once($CFG->dirroot . '/mod/assign/locallib.php');
             $assignment = new assign($context, $cm, null);
-            if ($group = $assignment->get_submission_group($userid)) {
+            if ($group = $assignment->get_submission_group($ownerid)) {
                 $users = groups_get_members($group->id);
                 $owners = array_keys($users);
             }
