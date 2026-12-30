@@ -64,7 +64,9 @@ $cl = new plagiarism_copyleaks_comms();
 // Site administrators may see student results info under the AdminsOnly visibility setting,
 // regardless of their course role (e.g. an admin enrolled as a teacher).
 $issiteadmin = is_siteadmin($USER);
-$accesstoken = $cl->request_access_for_analytics($cmid, $USER->id, $issiteadmin);
+// A teacher who may not edit the activity gets the page, not its scan settings.
+$caneditsettings = has_capability('moodle/course:manageactivities', context_module::instance($cm->id));
+$accesstoken = $cl->request_access_for_analytics($cmid, $USER->id, $issiteadmin, $caneditsettings);
 
 $config = plagiarism_copyleaks_pluginconfig::admin_config();
 $actionurl = "$config->plagiarism_copyleaks_apiurl/api/moodle/plugin/$config->plagiarism_copyleaks_key/analytics/$cmid/index";

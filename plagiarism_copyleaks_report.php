@@ -160,7 +160,15 @@ if (empty($clmoduleenabled) || empty($modulesettings['plagiarism_copyleaks_enabl
             // Site administrators may see student results info under the AdminsOnly visibility setting,
             // regardless of their course role (e.g. an admin enrolled as a teacher).
             $issiteadmin = is_siteadmin($USER);
-            $scanaccesstoken = $cl->request_access_for_report($plagiarismfiles->externalid, $isinstructor, $USER->id, $issiteadmin);
+            // A teacher who may not edit the activity gets the page, not its scan settings.
+            $caneditsettings = has_capability('moodle/course:manageactivities', context_module::instance($cm->id));
+            $scanaccesstoken = $cl->request_access_for_report(
+                $plagiarismfiles->externalid,
+                $isinstructor,
+                $USER->id,
+                $issiteadmin,
+                $caneditsettings
+            );
             $lang = plagiarism_copyleaks_utils::get_lang();
             echo html_writer::tag(
                 'iframe',
