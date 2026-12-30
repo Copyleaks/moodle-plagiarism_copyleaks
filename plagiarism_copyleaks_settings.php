@@ -121,6 +121,10 @@ if (!$isnewmodulesettings && !$isadminview && !$clmoduleenabled) {
         }
         $moduleobject = new $moduleclass;
         $isinstructor = $moduleobject::is_instructor($context);
+
+        // The settings are part of editing the activity, so they need the capability Moodle's own edit form checks.
+        $editcontext = $isnewmodulesettings ? $context : context_module::instance($cm->id);
+        $isinstructor = $isinstructor && has_capability('moodle/course:manageactivities', $editcontext);
     }
 
     // Incase students not allowed to see the plagiairsm score.

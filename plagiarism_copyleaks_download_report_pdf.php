@@ -106,7 +106,15 @@ if (empty($clmoduleenabled) || empty($modulesettings['plagiarism_copyleaks_enabl
             );
 
             $cl = new plagiarism_copyleaks_comms();
-            $scanaccesstoken = $cl->request_access_for_report($plagiarismfiles->externalid, $isinstructor, $USER->id);
+            // A teacher who may not edit the activity gets the page, not its scan settings.
+            $caneditsettings = has_capability('moodle/course:manageactivities', context_module::instance($cm->id));
+            $scanaccesstoken = $cl->request_access_for_report(
+                $plagiarismfiles->externalid,
+                $isinstructor,
+                $USER->id,
+                false,
+                $caneditsettings
+            );
             $lang = plagiarism_copyleaks_utils::get_lang();
             $isdownloadpage = 1;
             echo html_writer::tag(
